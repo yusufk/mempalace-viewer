@@ -8,3 +8,7 @@ __pycache__/
 .playwright-mcp/
 flobru-*.png
 tourneypool-*.png
+brain-view-*.png
+mempalace-viewer-current.png
+# local brain source models (only baked coordinate JSON is committed)
+*.glb

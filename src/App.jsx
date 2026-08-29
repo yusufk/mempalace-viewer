@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import Sidebar from './components/Sidebar'
 import PalaceView from './components/PalaceView'
+import BrainView from './components/BrainView'
 import DrawerPanel from './components/DrawerPanel'
 import './App.css'
 
@@ -20,6 +21,7 @@ export default function App() {
   const [showConnections, setShowConnections] = useState(true)
   const [tunnels, setTunnels] = useState([])
   const [showTunnels, setShowTunnels] = useState(true)
+  const [viewMode, setViewMode] = useState('palace') // 'palace' | 'brain'
 
   useEffect(() => {
     fetch(`${API}/stats`).then(r => r.json()).then(setStats)
@@ -107,15 +109,39 @@ export default function App() {
         tunnelCount={tunnels.length}
       />
       <main className={`main ${sidebarOpen ? '' : 'expanded'}`}>
-        <PalaceView
-          structure={visibleStructure}
-          selected={selected}
-          onSelect={setSelected}
-          drawers={visibleDrawers}
-          onDrawerClick={handleDrawerClick}
-          connections={showConnections ? connections : null}
-          tunnels={showTunnels ? tunnels : []}
-        />
+        <div className="view-toggle">
+          <button
+            className={viewMode === 'palace' ? 'active' : ''}
+            onClick={() => setViewMode('palace')}
+          >
+            🏛 Palace
+          </button>
+          <button
+            className={viewMode === 'brain' ? 'active' : ''}
+            onClick={() => setViewMode('brain')}
+          >
+            🧠 Brain
+          </button>
+        </div>
+        {viewMode === 'palace' ? (
+          <PalaceView
+            structure={visibleStructure}
+            selected={selected}
+            onSelect={setSelected}
+            drawers={visibleDrawers}
+            onDrawerClick={handleDrawerClick}
+            connections={showConnections ? connections : null}
+            tunnels={showTunnels ? tunnels : []}
+          />
+        ) : (
+          <BrainView
+            structure={visibleStructure}
+            drawers={visibleDrawers}
+            onDrawerClick={handleDrawerClick}
+            connections={showConnections ? connections : null}
+            tunnels={showTunnels ? tunnels : []}
+          />
+        )}
       </main>
       {activeDrawer && (
         <DrawerPanel drawer={activeDrawer} onClose={() => { setActiveDrawer(null) }} />

@@ -303,3 +303,34 @@ canvas { display: block; }
   color: var(--success);
   margin-top: 2px;
 }
+
+
+/* View mode toggle (Palace / Brain) */
+.view-toggle {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 15;
+  display: flex;
+  gap: 4px;
+  background: rgba(4, 10, 16, 0.75);
+  border: 1px solid var(--accent-dim);
+  border-radius: 8px;
+  padding: 4px;
+  backdrop-filter: blur(6px);
+}
+.view-toggle button {
+  background: transparent;
+  border: none;
+  color: #8fb8d0;
+  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.view-toggle button:hover { color: var(--accent); }
+.view-toggle button.active {
+  background: var(--accent-dim);
+  color: #fff;
+}
