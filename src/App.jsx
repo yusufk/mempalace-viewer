@@ -52,7 +52,8 @@ export default function App() {
     setActiveDrawer(drawer)
     if (drawer.id && drawer.content === undefined) {
       fetch(`${API}/drawer?id=${encodeURIComponent(drawer.id)}`)
-        .then(r => r.json())
+        .then(r => (r.ok ? r.json() : { content: 'This drawer no longer exists in the palace. Reload the page to refresh the view.' }))
+        .catch(() => ({ content: 'Could not reach the viewer API on 127.0.0.1:3001.' }))
         .then(full => setActiveDrawer(cur => (cur && cur.id === drawer.id ? { ...drawer, ...full } : cur)))
     }
     // Navigate camera to the drawer's room
