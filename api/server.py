@@ -10,6 +10,8 @@ import chromadb
 
 PALACE_PATH = os.environ.get("PALACE_PATH", os.path.expanduser("~/.mempalace/palace"))
 PORT = int(os.environ.get("API_PORT", "3001"))
+# Loopback only by default: the API serves palace contents without auth.
+HOST = os.environ.get("API_HOST", "127.0.0.1")
 
 client = chromadb.PersistentClient(path=PALACE_PATH)
 col = client.get_collection("mempalace_drawers")
@@ -120,11 +122,28 @@ def find_similar(drawer_id, limit=8):
     return {"source": {"id": drawer_id, "wing": src_meta["wing"], "room": src_meta["room"]}, "similar": hits}
 
 
+ALLOWED_ORIGINS = set(
+    os.environ.get("ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
+)
+ALLOWED_HOSTS = {f"localhost:{PORT}", f"127.0.0.1:{PORT}"}
+
+
 class Handler(BaseHTTPRequestHandler):
     def _cors(self):
-        self.send_header("Access-Control-Allow-Origin", "*")
+        origin = self.headers.get("Origin")
+        if origin in ALLOWED_ORIGINS:
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
         self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
+
+    def _host_ok(self):
+        # Rejects DNS-rebinding requests whose Host is not loopback.
+        if self.headers.get("Host") in ALLOWED_HOSTS:
+            return True
+        self.send_response(403)
+        self.end_headers()
+        return False
 
     def _json(self, data, status=200):
         self.send_response(status)
@@ -134,11 +153,15 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(json.dumps(data).encode())
 
     def do_OPTIONS(self):
+        if not self._host_ok():
+            return
         self.send_response(204)
         self._cors()
         self.end_headers()
 
     def do_GET(self):
+        if not self._host_ok():
+            return
         url = urlparse(self.path)
         qs = parse_qs(url.query)
 
@@ -179,5 +202,5 @@ class ThreadedHTTPServer(ThreadingMixIn, HTTPServer):
 
 
 if __name__ == "__main__":
-    print(f"MemPalace API on http://localhost:{PORT} (palace: {PALACE_PATH})")
-    ThreadedHTTPServer(("", PORT), Handler).serve_forever()
+    print(f"MemPalace API on http://{HOST}:{PORT} (palace: {PALACE_PATH})")
+    ThreadedHTTPServer((HOST, PORT), Handler).serve_forever()

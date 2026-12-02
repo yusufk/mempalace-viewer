@@ -5,7 +5,7 @@ import BrainView from './components/BrainView'
 import DrawerPanel from './components/DrawerPanel'
 import './App.css'
 
-const API = 'http://localhost:3001/api'
+const API = 'http://127.0.0.1:3001/api'
 
 export default function App() {
   const [structure, setStructure] = useState({})
