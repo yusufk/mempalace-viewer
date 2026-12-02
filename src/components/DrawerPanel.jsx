@@ -17,7 +17,7 @@ export default function DrawerPanel({ drawer, onClose }) {
         )}
       </div>
       <div className="drawer-panel-content">
-        {drawer.content}
+        {drawer.content ?? 'Loading…'}
       </div>
     </div>
   )

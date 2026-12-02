@@ -26,7 +26,16 @@ export default function App() {
   useEffect(() => {
     fetch(`${API}/stats`).then(r => r.json()).then(setStats)
     fetch(`${API}/structure`).then(r => r.json()).then(setStructure)
-    fetch(`${API}/drawers?limit=2500`).then(r => r.json()).then(setDrawers)
+    // Load every drawer's position data (no content); content is fetched on click.
+    ;(async () => {
+      const all = []
+      for (let offset = 0; ; offset += 5000) {
+        const page = await fetch(`${API}/drawers?content=0&limit=5000&offset=${offset}`).then(r => r.json())
+        all.push(...page)
+        if (page.length < 5000) break
+      }
+      setDrawers(all)
+    })()
     fetch(`${API}/tunnels`).then(r => r.json()).then(setTunnels).catch(() => setTunnels([]))
   }, [])
 
@@ -41,6 +50,11 @@ export default function App() {
 
   const handleDrawerClick = useCallback(async (drawer) => {
     setActiveDrawer(drawer)
+    if (drawer.id && drawer.content === undefined) {
+      fetch(`${API}/drawer?id=${encodeURIComponent(drawer.id)}`)
+        .then(r => r.json())
+        .then(full => setActiveDrawer(cur => (cur && cur.id === drawer.id ? { ...drawer, ...full } : cur)))
+    }
     // Navigate camera to the drawer's room
     setSelected({ wing: drawer.wing, room: drawer.room })
     if (showConnections && drawer.id) {

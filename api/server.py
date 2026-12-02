@@ -48,8 +48,8 @@ def get_structure():
     return tree
 
 
-def get_drawers(wing=None, room=None, limit=500, offset=0):
-    """Return drawers with content, optionally filtered."""
+def get_drawers(wing=None, room=None, limit=500, offset=0, content=True):
+    """Return drawers, optionally filtered. content=False returns metadata only."""
     where = {}
     if wing and room:
         where = {"$and": [{"wing": wing}, {"room": room}]}
@@ -60,15 +60,26 @@ def get_drawers(wing=None, room=None, limit=500, offset=0):
 
     result = col.get(
         where=where if where else None,
-        include=["documents", "metadatas"],
+        include=["documents", "metadatas"] if content else ["metadatas"],
         limit=limit,
         offset=offset,
     )
     drawers = []
-    for i, doc in enumerate(result["documents"]):
-        meta = result["metadatas"][i]
-        drawers.append({"id": result["ids"][i], "content": doc, **meta})
+    for i, rid in enumerate(result["ids"]):
+        meta = result["metadatas"][i] or {}
+        d = {"id": rid, "wing": meta.get("wing", "unknown"), "room": meta.get("room", "unknown")}
+        if content:
+            d.update(meta)
+            d["content"] = result["documents"][i]
+        drawers.append(d)
     return drawers
+
+
+def get_drawer(drawer_id):
+    result = col.get(ids=[drawer_id], include=["documents", "metadatas"])
+    if not result["ids"]:
+        return None
+    return {"id": drawer_id, "content": result["documents"][0], **(result["metadatas"][0] or {})}
 
 
 def search(query, limit=10):
@@ -173,7 +184,11 @@ class Handler(BaseHTTPRequestHandler):
                 room=qs.get("room", [None])[0],
                 limit=int(qs.get("limit", [50])[0]),
                 offset=int(qs.get("offset", [0])[0]),
+                content=qs.get("content", ["1"])[0] != "0",
             ))
+        elif url.path == "/api/drawer":
+            d = get_drawer(qs.get("id", [""])[0])
+            self._json(d if d else {"error": "not found"}, 200 if d else 404)
         elif url.path == "/api/search":
             q = qs.get("q", [""])[0]
             if not q:

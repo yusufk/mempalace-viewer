@@ -1,4 +1,4 @@
-import { useRef, useMemo, useState } from 'react'
+import { useRef, useMemo, useState, useEffect } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls, Text, Line, QuadraticBezierLine } from '@react-three/drei'
 import * as THREE from 'three'
@@ -455,6 +455,32 @@ function TunnelLines({ tunnels, roomPositions }) {
   )
 }
 
+/* Trackpad: two-finger swipe strafes over the floor plane; pinch (ctrl+wheel) still zooms. */
+function TrackpadPan() {
+  const { gl, camera, controls } = useThree()
+  useEffect(() => {
+    if (!controls) return
+    const el = gl.domElement
+    const right = new THREE.Vector3(), fwd = new THREE.Vector3(), move = new THREE.Vector3()
+    const onWheel = (e) => {
+      if (e.ctrlKey) return // pinch-zoom: leave to OrbitControls
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      const dist = camera.position.distanceTo(controls.target)
+      const k = dist * 0.0015
+      right.setFromMatrixColumn(camera.matrix, 0)
+      fwd.crossVectors(camera.up, right) // forward along the ground
+      move.copy(right).multiplyScalar(e.deltaX * k).addScaledVector(fwd, -e.deltaY * k)
+      camera.position.add(move)
+      controls.target.add(move)
+      controls.update()
+    }
+    el.addEventListener('wheel', onWheel, { capture: true, passive: false })
+    return () => el.removeEventListener('wheel', onWheel, { capture: true })
+  }, [gl, camera, controls])
+  return null
+}
+
 function MansionScene({ structure, drawers, onDrawerClick, connections, selected, tunnels }) {
   const grouped = useMemo(() => {
     const g = {}
@@ -532,6 +558,7 @@ function MansionScene({ structure, drawers, onDrawerClick, connections, selected
       <ConnectionLines connections={connections} drawerPositions={drawerPositions} />
       <TunnelLines tunnels={tunnels} roomPositions={roomPositions} />
       <CameraTarget selected={selected} structure={structure} />
+      <TrackpadPan />
       <OrbitControls makeDefault enableDamping dampingFactor={0.05} minDistance={3} maxDistance={60} target={[0, (floors.length - 1) * FLOOR_H / 2, 0]} enablePan screenSpacePanning={false} panSpeed={1.5} rotateSpeed={0.8} mouseButtons={{ LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.PAN }} />
     </>
   )
