@@ -8,7 +8,24 @@ from urllib.parse import urlparse, parse_qs
 
 import chromadb
 
-PALACE_PATH = os.environ.get("PALACE_PATH", os.path.expanduser("~/.mempalace/palace"))
+def _default_palace_path():
+    """Main palace: PALACE_PATH env, else palace_path from ~/.mempalace/config.json
+    (the same file the mempalace CLI and server read), else ~/.mempalace/palace."""
+    env = os.environ.get("PALACE_PATH")
+    if env:
+        return os.path.expanduser(env)
+    try:
+        with open(os.path.expanduser("~/.mempalace/config.json")) as fh:
+            cfg_path = json.load(fh).get("palace_path")
+        if cfg_path:
+            return os.path.expanduser(cfg_path)
+    except (OSError, ValueError):
+        pass
+    return os.path.expanduser("~/.mempalace/palace")
+
+
+PALACE_PATH = _default_palace_path()
+print(f"[mempalace-viewer] palace: {PALACE_PATH}", flush=True)
 PORT = int(os.environ.get("API_PORT", "3001"))
 # Loopback only by default: the API serves palace contents without auth.
 HOST = os.environ.get("API_HOST", "127.0.0.1")

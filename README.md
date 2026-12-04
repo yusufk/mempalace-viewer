@@ -73,7 +73,7 @@ Open http://localhost:5173
 
 ## Configuration
 
-The API server reads from `~/.mempalace/palace` by default. Override with environment variables:
+The API server reads the main palace by default: `palace_path` from `~/.mempalace/config.json`, falling back to `~/.mempalace/palace`. Override with environment variables:
 
 ```bash
 PALACE_PATH=/path/to/palace API_PORT=3001 python api/server.py
